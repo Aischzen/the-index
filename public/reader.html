@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="reader">
+  <header class="topbar">
+    <a id="back"><button>←</button></a>
+    <h1 id="title"></h1>
+    <button id="settings-btn" title="Pengaturan">⚙️</button>
+  </header>
+
+  <div id="settings" class="settings hidden">
+    <label>Mode baca
+      <select id="mode">
+        <option value="scroll">Scroll (webtoon)</option>
+        <option value="paged">Per halaman</option>
+      </select>
+    </label>
+    <label>Arah halaman
+      <select id="direction">
+        <option value="rtl">Kanan → kiri (manga)</option>
+        <option value="ltr">Kiri → kanan</option>
+      </select>
+    </label>
+    <label>Ukuran gambar
+      <select id="fit">
+        <option value="screen">Muat layar</option>
+        <option value="width">Lebar penuh</option>
+      </select>
+    </label>
+    <div class="muted" style="font-size:12px;line-height:1.5">
+      Keyboard: ← → atau spasi buat pindah halaman.<br>Tap tengah layar buat sembunyiin menu.
+    </div>
+  </div>
+
+  <main id="view"></main>
+
+  <footer class="bottombar">
+    <button id="prev-ch" title="Chapter sebelumnya">⏮</button>
+    <input id="slider" type="range" min="1" value="1">
+    <span id="page-label" class="page-label"></span>
+    <button id="next-ch" title="Chapter berikutnya">⏭</button>
+  </footer>
+
+  <script src="common.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>

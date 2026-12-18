@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manga Reader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><a href="./"><button>← Library</button></a><h1 id="title"></h1></header>
+  <main class="container">
+    <section class="series-head">
+      <img id="cover" alt="">
+      <div class="detail">
+        <h2 id="name"></h2>
+        <div id="count" class="muted"></div>
+        <div><a id="continue"><button class="btn-accent" id="continue-btn">Mulai baca</button></a></div>
+      </div>
+    </section>
+    <ul id="chapters" class="chapters"></ul>
+    <div id="empty" class="empty hidden"></div>
+  </main>
+  <script src="common.js"></script>
+  <script src="series.js"></script>
+</body>
+</html>

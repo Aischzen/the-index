@@ -1,0 +1,18 @@
+{
+  "name": "manga-reader",
+  "version": "0.1.0",
+  "description": "Reader manga buat koleksi pribadi",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dummy": "node scripts/make-dummy.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "yauzl": "^3.2.0"
+  }
+}

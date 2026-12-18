@@ -1,0 +1,4 @@
+node_modules/
+manga/
+data/*.json
+data/*.tmp
