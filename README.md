@@ -56,7 +56,12 @@ Script kecil di akun Google lo yang ngasih INDEX kunci baca Drive, tapi **cuma k
 **Kalau gagal:**
 - *"The bridge rejected the secret key"* → kunci di INDEX sama `KEY` di script beda. Kalau script-nya diubah, wajib **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** biar perubahannya kepake.
 - *"Could not reach your Apps Script bridge"* → cek URL-nya akhiran `/exec`, dan *Who has access* = **Anyone**.
-- *"Google Drive API is turned off for this connection"* → script-nya perlu disambungin ke project Google Cloud yang Drive API-nya udah nyala: di console.cloud.google.com copy **Project number** project `INDEX`, terus di Apps Script ⚙️ Project Settings → **Change project** → tempel → deploy ulang (New version).
+- *"Google Drive API is turned off for this connection"* → Apps Script pake project Google Cloud tersembunyi miliknya sendiri, bukan project `INDEX` lo, dan di situ Drive API mati. Sambungin ke project `INDEX`:
+  1. console.cloud.google.com → pilih project `INDEX` → copy **Project number** (angka, bukan Project ID)
+  2. Apps Script → ⚙️ Project Settings → **Change project** → tempel angkanya → **Set project**
+  3. Balik ke Editor → pilih `doGet` → **Run** → izinin aksesnya (sama kayak pas deploy)
+  4. Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy
+  5. Google Auth Platform → **Audience** → **Publish app**. Kalau masih status *Testing*, izinnya **kedaluwarsa tiap 7 hari**. Aplikasi pribadi nggak perlu diverifikasi Google, cuma bakal muncul peringatan "unverified" pas izin.
 - Kunci rahasia = kunci rumah. Jangan disebar. Kalau bocor, ganti `KEY` di script, deploy New version, terus tempel kunci baru di INDEX.
 
 ### Cara 2: Client ID (login tiap ±1 jam)
