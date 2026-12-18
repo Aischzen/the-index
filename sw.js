@@ -1,6 +1,6 @@
 // Service worker: nyimpen file aplikasi di HP biar bisa dibuka tanpa internet.
 // Naikkan VERSION tiap kali ada file aplikasi yang diubah, biar HP ngambil versi baru.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `manga-reader-${VERSION}`;
 const FILES = [
   './', 'index.html', 'series.html', 'reader.html', 'style.css', 'manifest.webmanifest',
@@ -10,7 +10,10 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' = ambil langsung dari GitHub, jangan dari simpanan browser (bisa masih versi lama)
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
