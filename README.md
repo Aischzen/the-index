@@ -37,8 +37,29 @@ INDEX/                      ← nama folder bisa diganti di pengaturan
 - **Sync** = INDEX baca daftar folder dan nampilin judul plus chapternya. File-nya sendiri belum di-download.
 - Pas baca, halaman diambil dari Drive **satu per satu**, nggak sekaligus satu chapter. Halaman yang udah dibaca disimpen di HP (cache), batasnya bisa diatur (default 500 MB). Kalau udah lewat batas, yang paling lama nggak dibuka dihapus otomatis.
 - **Download all** di halaman judul, atau tombol ⬇ per chapter (lewat **Edit**) = simpen chapter utuh di HP biar bisa dibaca **tanpa internet**.
-- Login Google berlaku ±1 jam. Kalau udah habis, INDEX bakal minta login lagi (tinggal tap).
+- Ada 2 cara nyambung, dua-duanya cuma izin **baca**:
+  - **Jembatan Apps Script** (disarankan): nggak perlu login lagi, INDEX ngambil kunci baru sendiri.
+  - **Client ID**: login Google berlaku ±1 jam. Kalau udah habis, INDEX minta login lagi (tinggal tap).
 
+### Cara 1: Jembatan Apps Script (nggak perlu login tiap jam)
+Script kecil di akun Google lo yang ngasih INDEX kunci baca Drive, tapi **cuma kalau kunci rahasianya cocok**. Paling enak dikerjain di PC.
+1. Buka INDEX → ☁️ → **Stay signed in (Apps Script)**. Di situ udah ada **Secret key** acak (boleh diganti, minimal 12 karakter). Catat/kirim ke diri sendiri.
+2. Buka **script.google.com** → **New project**, kasih nama `INDEX bridge`.
+3. Ganti semua isi `Code.gs` pakai isi file [`apps-script/Code.gs`](apps-script/Code.gs) (atau tombol **Copy Code.gs** di INDEX, kunci lo udah langsung keisi). Kalau copy dari GitHub, ganti `CHANGE-ME-to-a-long-secret` pakai kunci lo.
+4. ⚙️ **Project Settings** → centang **Show "appsscript.json" manifest file in editor** → balik ke Editor → ganti isi `appsscript.json` pakai [`apps-script/appsscript.json`](apps-script/appsscript.json) (tombol **Copy appsscript.json**). Ini yang bikin izinnya cuma **baca**. Klik 💾 Save.
+5. **Deploy** → **New deployment** → ⚙️ pilih **Web app**:
+   - Execute as: **Me**
+   - Who has access: **Anyone** (aman, tanpa kunci rahasia script-nya nolak)
+   - **Deploy** → **Authorize access** → pilih akun → *"Google hasn't verified this app"* → **Advanced** → **Go to INDEX bridge (unsafe)** → **Allow**. Itu normal buat script bikinan sendiri.
+6. Copy **Web app URL** (`https://script.google.com/macros/s/…/exec`), tempel di INDEX → **Save bridge** → **Sync now**.
+
+**Kalau gagal:**
+- *"The bridge rejected the secret key"* → kunci di INDEX sama `KEY` di script beda. Kalau script-nya diubah, wajib **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** biar perubahannya kepake.
+- *"Could not reach your Apps Script bridge"* → cek URL-nya akhiran `/exec`, dan *Who has access* = **Anyone**.
+- *"Google Drive API is turned off for this connection"* → script-nya perlu disambungin ke project Google Cloud yang Drive API-nya udah nyala: di console.cloud.google.com copy **Project number** project `INDEX`, terus di Apps Script ⚙️ Project Settings → **Change project** → tempel → deploy ulang (New version).
+- Kunci rahasia = kunci rumah. Jangan disebar. Kalau bocor, ganti `KEY` di script, deploy New version, terus tempel kunci baru di INDEX.
+
+### Cara 2: Client ID (login tiap ±1 jam)
 **Setup sekali doang (±10 menit, gratis):**
 1. Buka **console.cloud.google.com**, login pake akun Google yang Drive-nya nyimpen manga.
 2. Bikin project baru, misal namanya `INDEX`.
@@ -99,6 +120,7 @@ npm run icons    # bikin ulang ikon aplikasi
 | `js/ornaments.js` | Ornamen & ikon SVG (mata, sayap, pita, segel, sulur, bingkai segi enam) |
 | `fonts/` | Font Cinzel Decorative, Cinzel, Cormorant Garamond (lisensi OFL, file lisensinya ada di folder ini) |
 | `js/drive.js`, `js/drive-ui.js` | Google Drive: login, sinkron folder, ambil halaman per potongan, cache, download offline |
+| `apps-script/` | Script jembatan Apps Script (ditempel di script.google.com, bukan bagian aplikasinya) |
 | `js/zip.js` | Pembaca file CBZ/ZIP langsung di browser |
 | `js/db.js` | Penyimpanan di HP (IndexedDB) |
 | `sw.js` | Bikin aplikasi bisa jalan offline. **Naikin `VERSION`** tiap kali ubah file aplikasi, biar HP ngambil versi baru |

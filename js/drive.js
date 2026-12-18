@@ -8,8 +8,11 @@
 //       Chapter 2/               <- atau folder isi gambar = satu chapter
 //         001.jpg ...
 //
-// Login pakai Google Identity Services. Izin yang diminta cuma BACA (drive.readonly).
-// Token login berlaku ±1 jam, disimpan di HP biar nggak login ulang tiap pindah halaman.
+// Dua cara nyambung (dua-duanya cuma izin BACA / drive.readonly):
+//  1. Jembatan Apps Script (disarankan): script kecil di akun Google lo yang ngasih token baca
+//     ke INDEX kalau kuncinya cocok. Token habis? INDEX minta lagi diam-diam, nggak perlu login.
+//  2. Client ID (Google Identity Services): login lewat popup, token berlaku ±1 jam.
+// Token disimpan di HP biar nggak minta ulang tiap pindah halaman.
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
@@ -40,6 +43,10 @@ let tokenClient = null;
 let gisLoading = null;
 let pendingToken = null;
 
+function saveToken(accessToken, seconds) {
+  localStorage.setItem('driveToken', JSON.stringify({ accessToken, expiresAt: Date.now() + seconds * 1000 }));
+}
+
 function savedToken() {
   try {
     const t = JSON.parse(localStorage.getItem('driveToken'));
@@ -62,9 +69,7 @@ function loadGoogleSignIn() {
           callback: (resp) => {
             const p = pendingToken; pendingToken = null;
             if (resp.error || !resp.access_token) return p?.reject(new DriveAuthError(resp.error_description || 'Google sign-in was cancelled.'));
-            localStorage.setItem('driveToken', JSON.stringify({
-              accessToken: resp.access_token, expiresAt: Date.now() + Number(resp.expires_in || 3600) * 1000,
-            }));
+            saveToken(resp.access_token, Number(resp.expires_in || 3600));
             driveConfig.set({ consented: true });
             p?.resolve(resp.access_token);
           },
@@ -87,10 +92,42 @@ function loadGoogleSignIn() {
   return gisLoading;
 }
 
+// ---------- Jembatan Apps Script ----------
+const usingBridge = () => !!driveConfig.get().bridgeUrl;
+const BRIDGE_URL_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;
+
+let bridgeLoading = null;
+function bridgeToken() {
+  // Banyak halaman bisa minta token barengan: cukup satu permintaan ke jembatan
+  if (!bridgeLoading) {
+    const { bridgeUrl, bridgeKey } = driveConfig.get();
+    bridgeLoading = (async () => {
+      let res;
+      try {
+        res = await fetch(`${bridgeUrl}?${new URLSearchParams({ key: bridgeKey || '', t: Date.now() })}`, { cache: 'no-store' });
+      } catch {
+        throw new Error(navigator.onLine === false ? 'You are offline.'
+          : 'Could not reach your Apps Script bridge. Check the Web app URL and that access is set to “Anyone”.');
+      }
+      let data;
+      try { data = await res.json(); } catch {
+        throw new Error('The bridge did not answer properly. Check the Web app URL and that access is set to “Anyone”.');
+      }
+      if (data.error === 'bad-key') throw new Error('The bridge rejected the secret key. It must match KEY in the script exactly.');
+      if (!data.token) throw new Error('The bridge did not send a Drive key.');
+      // Umur token dari Apps Script nggak dikasih tau: anggap 30 menit, kalau ditolak duluan diminta ulang
+      saveToken(data.token, 30 * 60);
+      return data.token;
+    })().finally(() => { bridgeLoading = null; });
+  }
+  return bridgeLoading;
+}
+
 // Minta token. interactive=true HARUS dipanggil langsung dari klik tombol (biar popup nggak diblok).
 function getDriveToken({ interactive = false } = {}) {
   const t = savedToken();
   if (t) return Promise.resolve(t);
+  if (usingBridge()) return bridgeToken();
   if (!interactive) return Promise.reject(new DriveAuthError());
   if (!tokenClient) return Promise.reject(new Error('Google sign-in is still loading. Tap again in a moment.'));
   return new Promise((resolve, reject) => {
@@ -102,10 +139,12 @@ function getDriveToken({ interactive = false } = {}) {
 function driveSignOut() {
   const t = savedToken();
   localStorage.removeItem('driveToken');
-  if (t && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(t, () => {});
+  // Token dari jembatan jangan dicabut: itu kunci punya script-nya sendiri
+  if (t && !usingBridge() && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(t, () => {});
 }
 
-const driveConnected = () => !!savedToken();
+// Jembatan selalu bisa ngambil token sendiri, jadi dianggap tersambung terus
+const driveConnected = () => usingBridge() || !!savedToken();
 
 // ---------- Panggil API Drive ----------
 let active = 0;
@@ -120,19 +159,29 @@ async function withSlot(fn) {
 async function driveFetch(url, { headers = {} } = {}) {
   return withSlot(async () => {
     for (let attempt = 0; ; attempt++) {
-      const token = savedToken();
-      if (!token) throw new DriveAuthError();
+      const token = await getDriveToken();
       let res;
       try {
         res = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${token}` } });
       } catch {
         throw new Error(navigator.onLine === false ? 'You are offline.' : 'Could not reach Google Drive.');
       }
-      if (res.status === 401) { localStorage.removeItem('driveToken'); throw new DriveAuthError(); }
+      if (res.status === 401) {
+        localStorage.removeItem('driveToken');
+        // Lewat jembatan: token kadaluarsa duluan, minta yang baru terus coba lagi
+        if (usingBridge() && attempt < 2) continue;
+        throw new DriveAuthError();
+      }
       // Kebanyakan permintaan / server lagi sibuk: tunggu sebentar terus coba lagi (maks 2x)
       if ((res.status === 429 || res.status >= 500) && attempt < 2) {
         await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
         continue;
+      }
+      if (res.status === 403) {
+        const why = (await res.json().catch(() => null))?.error?.message || '';
+        if (/has not been used|is disabled|not enabled/i.test(why)) {
+          throw new Error('Google Drive API is turned off for this connection. See the README (Apps Script bridge → If it fails).');
+        }
       }
       if (res.status === 403 || res.status === 404) throw new Error('Google Drive refused this file (it may have been moved or unshared).');
       if (!res.ok) throw new Error(`Google Drive error ${res.status}`);
