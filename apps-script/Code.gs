@@ -5,7 +5,7 @@ const KEY = 'CHANGE-ME-to-a-long-secret';
 
 function doGet(e) {
   const given = (e && e.parameter && e.parameter.key) || '';
-  const ok = KEY.length >= 12 && KEY !== 'CHANGE-ME-to-a-long-secret' && given === KEY;
+  const ok = KEY.length >= 12 && KEY.indexOf('CHANGE-ME') !== 0 && given === KEY;
   const body = ok ? { token: ScriptApp.getOAuthToken() } : { error: 'bad-key' };
   return ContentService.createTextOutput(JSON.stringify(body))
     .setMimeType(ContentService.MimeType.JSON);

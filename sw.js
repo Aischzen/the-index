@@ -1,6 +1,6 @@
 // Service worker: nyimpen file aplikasi di HP biar bisa dibuka tanpa internet.
 // Naikkan VERSION tiap kali ada file aplikasi yang diubah, biar HP ngambil versi baru.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `manga-reader-${VERSION}`;
 const FILES = [
   './', 'index.html', 'series.html', 'reader.html', 'style.css', 'manifest.webmanifest',
