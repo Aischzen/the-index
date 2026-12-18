@@ -23,6 +23,7 @@
       <div class="head-actions">
         <span class="vsep" aria-hidden="true"></span>
         <button id="search-toggle" class="icon-btn" type="button" aria-label="Search library" aria-expanded="false" aria-controls="search-row" data-icon="search"></button>
+        <button id="drive-btn" class="icon-btn" type="button" aria-label="Google Drive" data-icon="cloud"></button>
         <button id="add-btn" class="icon-btn" type="button" aria-label="Import manga" data-icon="plus"></button>
       </div>
     </header>
@@ -73,6 +74,7 @@
     <div id="empty" class="empty hidden">
       <p>Every archive begins with a single story.</p>
       <button id="empty-import" class="frame-btn primary" type="button"><span data-icon="folder"></span>Import manga</button>
+      <button id="empty-drive" class="frame-btn small" type="button"><span data-icon="cloud"></span>Connect Google Drive</button>
       <button id="demo-btn" class="text-btn" type="button">Try with sample manga</button>
     </div>
 
@@ -88,7 +90,9 @@
   <script src="js/zip.js"></script>
   <script src="js/db.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/drive.js"></script>
   <script src="js/import.js"></script>
+  <script src="js/drive-ui.js"></script>
   <script src="js/library.js"></script>
 </body>
 </html>

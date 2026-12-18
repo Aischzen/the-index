@@ -29,8 +29,12 @@ async function load() {
   document.getElementById('cover').replaceChildren(coverElement(series));
   showSharpCover(chapters[0]);
   const totalSize = chapters.reduce((n, c) => n + (c.size || 0), 0);
+  const isDrive = series.source === 'drive';
+  const offlineCount = chapters.filter((c) => c.offline).length;
   document.getElementById('count').textContent =
-    `${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'} · ${formatBytes(totalSize)}`;
+    `${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'} · ${formatBytes(totalSize)}` +
+    (isDrive ? ` · Google Drive${offlineCount ? ` · ${offlineCount} offline` : ''}` : '');
+  setupDriveActions(isDrive, chapters);
   renderBookmark();
 
   // Tombol utama: Resume / Start reading
@@ -72,8 +76,22 @@ async function load() {
       href: readerUrl(series.id, c.id, st === 'reading' && page ? page : null),
       'aria-current': isActive ? 'true' : null,
     }, mark, el('span', { class: 'ch-name' }, c.title), stateEl);
+    if (c.offline && isDriveChapter(c)) {
+      const off = el('span', { class: 'off-mark', title: 'Available offline' });
+      off.innerHTML = icon('offline', 'Available offline');
+      stateEl.prepend(off);
+    }
     const li = el('li', { class: `${isActive ? 'active' : ''} ${st === 'done' ? 'done' : ''}` }, link);
-    if (editing) {
+    if (editing && isDriveChapter(c)) {
+      // Chapter Drive: tombolnya download / hapus download (file di Drive nggak disentuh)
+      const btn = el('button', {
+        class: `icon-btn ${c.offline ? 'del' : 'dl'}`, type: 'button',
+        'aria-label': c.offline ? `Remove offline copy of ${c.title}` : `Download ${c.title} for offline`,
+        onclick: () => (c.offline ? removeOffline([c]) : downloadOffline([c])),
+      });
+      btn.innerHTML = icon(c.offline ? 'trash' : 'download');
+      li.append(btn);
+    } else if (editing) {
       const del = el('button', {
         class: 'icon-btn del', type: 'button', 'aria-label': `Delete ${c.title}`,
         onclick: async () => {
@@ -103,6 +121,45 @@ async function showSharpCover(firstMeta) {
     img.onload = () => document.getElementById('cover').replaceChildren(img);
     img.src = heroUrl;
   } catch { /* tetap pakai cover kecil */ }
+}
+
+// ---------- Judul dari Google Drive ----------
+let driveMode = false;
+let currentChapters = [];
+function setupDriveActions(isDrive, chapters) {
+  driveMode = isDrive;
+  currentChapters = chapters;
+  const allOffline = chapters.length && chapters.every((c) => c.offline);
+  document.getElementById('add-btn').textContent = isDrive ? (allOffline ? 'All offline ✓' : 'Download all') : '+ Chapter';
+  document.getElementById('add-btn').disabled = isDrive && !!allOffline;
+  document.getElementById('rename-btn').classList.toggle('hidden', isDrive);
+  document.getElementById('delete-btn').textContent = isDrive ? 'Remove downloads' : 'Delete title';
+  if (isDrive && driveConfig.get().clientId) loadGoogleSignIn().catch(() => {});
+}
+
+let downloading = false;
+function downloadOffline(list) {
+  if (downloading) return;
+  // Minta login langsung di dalam klik biar popup Google nggak diblok
+  const token = getDriveToken({ interactive: true });
+  downloading = true;
+  (async () => {
+    await token;
+    const todo = list.filter((c) => !c.offline);
+    for (const [n, c] of todo.entries()) {
+      toast(`Downloading ${n + 1} of ${todo.length}: ${c.title}`);
+      await downloadChapterOffline(c.id);
+    }
+    toast(todo.length ? 'Saved for offline reading.' : 'Already available offline.');
+  })()
+    .catch((err) => toast(err.message))
+    .finally(() => { downloading = false; load(); });
+}
+
+async function removeOffline(list) {
+  for (const c of list) await removeChapterOffline(c.id);
+  toast('Offline copies removed. The files stay in your Drive.');
+  load();
 }
 
 // ---------- Bookmark (pita merah) ----------
@@ -147,6 +204,7 @@ editBtn.addEventListener('click', () => {
 
 const addBtn = document.getElementById('add-btn');
 addBtn.addEventListener('click', async () => {
+  if (driveMode) return downloadOffline(currentChapters);
   const result = await openImportDialog({ presetTitle: series.title, returnFocus: addBtn });
   if (!result) return;
   // Kalau judulnya diganti pas import, pindah ke halaman judul itu
@@ -168,6 +226,10 @@ document.getElementById('rename-btn').addEventListener('click', async () => {
 });
 
 document.getElementById('delete-btn').addEventListener('click', async () => {
+  if (driveMode) {
+    if (confirm('Remove all offline copies of this title? The files stay in your Google Drive.')) removeOffline(currentChapters.filter((c) => c.offline));
+    return;
+  }
   if (!confirm(`Delete "${series.title}" and all its chapters from this device?`)) return;
   await db.deleteSeries(series.id);
   location.href = './';

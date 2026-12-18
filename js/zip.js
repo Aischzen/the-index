@@ -1,6 +1,10 @@
 // Pembaca file ZIP/CBZ yang jalan langsung di browser, tanpa library tambahan.
 // Cara kerjanya: ZIP punya "daftar isi" (central directory) di bagian paling belakang file.
 // Kita baca daftar isi itu sekali pas import, terus tiap halaman diambil sendiri-sendiri pas mau dibaca.
+//
+// "Sumber" file bisa dua macam:
+//   - Blob/File biasa (file di HP)
+//   - objek { size, read(start, length) } yang ngambil potongan file dari tempat lain (misal Google Drive)
 
 const ZIP_IMAGE_EXT = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
 
@@ -17,8 +21,13 @@ function mimeOf(name) {
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const naturalSort = (a, b) => naturalCollator.compare(a, b);
 
-async function readBytes(blob, start, length) {
-  return new DataView(await blob.slice(start, start + length).arrayBuffer());
+// Ambil potongan file sebagai ArrayBuffer, dari Blob atau dari sumber lain
+async function readRange(src, start, length) {
+  if (src instanceof Blob) return src.slice(start, start + length).arrayBuffer();
+  return src.read(start, length);
+}
+async function readBytes(src, start, length) {
+  return new DataView(await readRange(src, start, length));
 }
 
 // Baca daftar halaman (gambar) di dalam ZIP. Hasilnya disimpan bareng chapter.
@@ -67,12 +76,27 @@ async function readZipIndex(blob) {
 }
 
 // Ambil satu gambar dari dalam ZIP
-async function extractZipEntry(blob, entry) {
-  const header = await readBytes(blob, entry.offset, 30);
-  if (header.getUint32(0, true) !== 0x04034b50) throw new Error('the ZIP file is damaged');
-  const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
-  const data = blob.slice(start, start + entry.compSize);
+async function extractZipEntry(src, entry) {
   const type = mimeOf(entry.name);
+  let data;
+  if (src instanceof Blob) {
+    const header = await readBytes(src, entry.offset, 30);
+    if (header.getUint32(0, true) !== 0x04034b50) throw new Error('the ZIP file is damaged');
+    const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
+    data = src.slice(start, start + entry.compSize);
+  } else {
+    // Sumber jarak jauh: ambil header + isi sekaligus dalam 1 permintaan (tambah sedikit cadangan)
+    const nameLen = new TextEncoder().encode(entry.name).length;
+    const guess = 30 + nameLen + 64 + entry.compSize;
+    let buf = await readRange(src, entry.offset, Math.min(guess, src.size - entry.offset));
+    let view = new DataView(buf);
+    if (view.getUint32(0, true) !== 0x04034b50) throw new Error('the ZIP file is damaged');
+    const skip = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+    if (skip + entry.compSize > buf.byteLength) {
+      buf = await readRange(src, entry.offset, skip + entry.compSize);
+    }
+    data = new Blob([buf.slice(skip, skip + entry.compSize)]);
+  }
   if (entry.method === 0) return new Blob([data], { type });
   // method 8 = deflate, dibuka pakai fitur bawaan browser
   const stream = data.stream().pipeThrough(new DecompressionStream('deflate-raw'));

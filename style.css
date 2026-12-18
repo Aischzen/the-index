@@ -102,6 +102,13 @@ svg.orn { display: block; }
   letter-spacing: .1em; line-height: 1; color: var(--ivory); text-shadow: 0 0 18px rgba(237, 234, 229, .08); }
 .head-actions { display: flex; align-items: center; }
 .vsep { width: 1px; height: 26px; background: var(--silver); opacity: .6; margin-right: 4px; }
+.wordmark { min-width: 0; white-space: nowrap; }
+@media (max-width: 370px) {
+  .lib-head { padding-left: 46px; gap: 0; }
+  .head-ribbon { left: 0; width: 36px; height: calc(var(--safe-top) + 58px); }
+  .wordmark { font-size: 26px; letter-spacing: .03em; }
+  .vsep { display: none; }
+}
 
 .search-row { margin: 10px 0 0; overflow: hidden; animation: fade-down var(--t) var(--ease); }
 .input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 4px; border: 1px solid #3a3a42;
@@ -289,6 +296,22 @@ dialog.sheet h2 { margin: 0; text-align: center; font-family: var(--font-serif);
 .status .ok { color: var(--amber); }
 .sheet-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sheet-actions .frame-btn { width: 100%; font-size: 22px; }
+
+/* Google Drive */
+.src-badge { position: absolute; left: 5px; bottom: 5px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
+  background: rgba(9, 9, 11, .78); color: var(--silver); }
+.src-badge .icon { width: 15px; height: 15px; }
+.drive-setup, .drive-main, .drive-cache { display: flex; flex-direction: column; gap: 12px; }
+.drive-cache { border-top: 1px solid #2c2c33; padding-top: 12px; }
+.drive-state { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--ivory); }
+.drive-state .dot { width: 8px; height: 8px; border-radius: 50%; background: #55545c; }
+.drive-state .dot.on { background: var(--amber); box-shadow: 0 0 8px rgba(229, 184, 92, .6); }
+.row-center { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+select.input { appearance: none; -webkit-appearance: none; }
+.chapters .off-mark { color: var(--amber); }
+.chapters .off-mark .icon { width: 18px; height: 18px; }
+.chapters .dl { color: var(--silver); }
+.drive-note { text-align: center; }
 
 /* Notifikasi kecil */
 .toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 24px); z-index: 50; transform: translate(-50%, 20px); opacity: 0;

@@ -106,7 +106,12 @@ let observer = null;
 function loadScrollImg(img) {
   if (img.dataset.state) return;
   img.dataset.state = 'loading';
-  pageUrl(Number(img.dataset.page)).then((url) => { img.src = url; }).catch(() => { img.alt = 'Page failed to load'; });
+  pageUrl(Number(img.dataset.page)).then((url) => { img.src = url; }).catch((err) => {
+    img.alt = 'Page failed to load';
+    delete img.dataset.state; // boleh dicoba lagi nanti
+    urlCache.delete(Number(img.dataset.page));
+    handleLoadError(err);
+  });
 }
 
 function renderScroll() {
@@ -182,7 +187,14 @@ function renderPaged() {
 
 async function showPaged(n) {
   trimCache(n);
-  const url = await pageUrl(n);
+  let url;
+  try {
+    url = await pageUrl(n);
+  } catch (err) {
+    urlCache.delete(n);
+    handleLoadError(err);
+    return;
+  }
   if (n !== current) return; // user udah pindah halaman lagi
   pagedImg.src = url;
   pagedImg.alt = `Halaman ${n}`;
@@ -281,6 +293,12 @@ async function start() {
   document.title = `${chapter.title} · ${series.title}`;
   document.getElementById('title').textContent = series.title;
   document.getElementById('subtitle').textContent = chapter.title;
+  // Chapter dari Google Drive: siapin daftar halamannya dulu (butuh login & internet)
+  if (isDriveChapter(chapter)) {
+    if (driveConfig.get().clientId) loadGoogleSignIn().catch(() => {});
+    if (!chapter.pageCount) view.replaceChildren(el('div', { class: 'empty' }, el('p', {}, 'Opening from Google Drive…')));
+    await ensureDriveChapter(chapter);
+  }
   slider.max = chapter.pageCount;
 
   const prevBtn = document.getElementById('prev-ch');
@@ -297,6 +315,44 @@ async function start() {
   render();
 }
 
-start().catch((err) => {
+// ---------- Error saat ngambil dari Google Drive ----------
+let errorShown = false;
+function handleLoadError(err) {
+  if (errorShown) return;
+  if (err instanceof DriveAuthError) {
+    errorShown = true;
+    showDriveGate('Your Google Drive session has ended.', 'Sign in again');
+  } else if (chapter && isDriveChapter(chapter)) {
+    errorShown = true;
+    toast(navigator.onLine === false ? 'You are offline. Download chapters to read them without internet.' : err.message);
+    setTimeout(() => { errorShown = false; }, 4000);
+  }
+}
+
+function showDriveGate(message, label) {
+  document.querySelector('.drive-gate')?.remove();
+  const btn = el('button', { class: 'frame-btn primary', type: 'button' });
+  btn.innerHTML = `${icon('cloud')}<span>${label}</span>`;
+  const gate = el('div', { class: 'chapter-end paged drive-gate' },
+    el('div', { class: 'end-title' }, message),
+    btn,
+    el('a', { class: 'frame-btn small', href: `series.html?s=${enc(seriesId)}` }, 'All chapters'));
+  btn.addEventListener('click', () => {
+    getDriveToken({ interactive: true }) // langsung di dalam klik
+      .then(() => { gate.remove(); errorShown = false; if (chapter?.pageCount) render(); else start().catch(startFailed); })
+      .catch((err) => toast(err.message));
+  });
+  document.body.append(gate);
+  requestAnimationFrame(() => applyFrames(gate));
+}
+
+function startFailed(err) {
+  if (err instanceof DriveAuthError) {
+    view.replaceChildren();
+    showDriveGate('This chapter lives in your Google Drive.', 'Sign in to Google Drive');
+    return;
+  }
   view.replaceChildren(el('div', { class: 'empty' }, el('p', {}, `Could not open this chapter: ${err.message}`)));
-});
+}
+
+start().catch(startFailed);

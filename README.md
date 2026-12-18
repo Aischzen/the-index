@@ -16,7 +16,48 @@ Bisa di Android maupun iPhone.
 - Bisa di-install ke home screen kayak aplikasi biasa, dan tetep jalan tanpa internet
 - Hapus chapter/judul, ganti judul, lihat memori yang kepake
 - Tombol **"Try with sample manga"** buat nyobain tanpa file apa pun
+- **Google Drive**: simpen manga di Drive, INDEX narik halamannya pas dibaca (lihat bagian di bawah)
 - Panel **Continue Reading**, bookmark (pita merah), pencarian, dan urutan library (terakhir dibaca, baru ditambah, A–Z, bookmark dulu)
+
+## Google Drive (opsional)
+Manga bisa disimpen di Google Drive biar nggak makan memori HP. INDEX cuma **membaca** isi Drive lo, nggak pernah ngubah atau ngehapus file di sana.
+
+**Susunan folder di Drive:**
+```
+INDEX/                      ← nama folder bisa diganti di pengaturan
+  One Piece/                ← 1 folder = 1 judul
+    cover.jpg               ← opsional
+    Chapter 1.cbz           ← 1 file CBZ/ZIP = 1 chapter
+    Chapter 2/              ← atau 1 folder isi gambar = 1 chapter
+      001.jpg
+      002.jpg
+```
+
+**Cara kerjanya:**
+- **Sync** = INDEX baca daftar folder dan nampilin judul plus chapternya. File-nya sendiri belum di-download.
+- Pas baca, halaman diambil dari Drive **satu per satu**, nggak sekaligus satu chapter. Halaman yang udah dibaca disimpen di HP (cache), batasnya bisa diatur (default 500 MB). Kalau udah lewat batas, yang paling lama nggak dibuka dihapus otomatis.
+- **Download all** di halaman judul, atau tombol ⬇ per chapter (lewat **Edit**) = simpen chapter utuh di HP biar bisa dibaca **tanpa internet**.
+- Login Google berlaku ±1 jam. Kalau udah habis, INDEX bakal minta login lagi (tinggal tap).
+
+**Setup sekali doang (±10 menit, gratis):**
+1. Buka **console.cloud.google.com**, login pake akun Google yang Drive-nya nyimpen manga.
+2. Bikin project baru, misal namanya `INDEX`.
+3. Cari **Google Drive API** di kolom pencarian atas → klik **Enable**.
+4. Buka menu **Google Auth Platform** (dulu namanya *OAuth consent screen*) → **Get started**:
+   - App name: `INDEX`, isi email lo sendiri
+   - Audience: **External**
+   - Selesaiin sampe beres
+5. Masih di Google Auth Platform → **Audience** → **Test users** → **Add users** → masukin email Gmail lo sendiri.
+6. Menu **Clients** → **Create client**:
+   - Application type: **Web application**
+   - Authorized JavaScript origins: `https://aischzen.github.io`
+   - Klik **Create**, terus **copy Client ID**-nya (akhirannya `.apps.googleusercontent.com`)
+7. Buka INDEX → ikon ☁️ di atas → paste Client ID → **Save Client ID** → **Connect & sync**.
+8. Pas login pertama kali bakal muncul **"Google hasn't verified this app"**. Itu normal buat aplikasi pribadi, klik **Continue**.
+
+> Nama menu di Google Cloud kadang berubah. Kalau ada yang beda, cari menu yang artinya sama: *Enable API*, *OAuth consent / Audience*, *Test users*, *Credentials / Clients*.
+>
+> Client ID **bukan rahasia** (memang dipake di browser), jadi aman ditempel di aplikasi.
 
 ## Penting diketahui
 - Manga lo disimpen **di browser HP** itu sendiri. Nggak di-upload ke mana pun, dan nggak bisa dilihat orang lain.
@@ -57,6 +98,7 @@ npm run icons    # bikin ulang ikon aplikasi
 | `js/import.js` | Import file dari HP, plus manga contoh |
 | `js/ornaments.js` | Ornamen & ikon SVG (mata, sayap, pita, segel, sulur, bingkai segi enam) |
 | `fonts/` | Font Cinzel Decorative, Cinzel, Cormorant Garamond (lisensi OFL, file lisensinya ada di folder ini) |
+| `js/drive.js`, `js/drive-ui.js` | Google Drive: login, sinkron folder, ambil halaman per potongan, cache, download offline |
 | `js/zip.js` | Pembaca file CBZ/ZIP langsung di browser |
 | `js/db.js` | Penyimpanan di HP (IndexedDB) |
 | `sw.js` | Bikin aplikasi bisa jalan offline. **Naikin `VERSION`** tiap kali ubah file aplikasi, biar HP ngambil versi baru |

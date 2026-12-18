@@ -28,11 +28,31 @@ function formatBytes(n) {
   return `${n.toFixed(i >= 2 ? 1 : 0)} ${units[i]}`;
 }
 
+const ARCHIVE_RE = /\.(cbz|zip)$/i;
+const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
+
+// Nama chapter dari nama file. Judul manga di depannya dibuang biar ringkas:
+// "One Piece - Chapter 12.cbz" di judul "One Piece" -> "Chapter 12"
+function chapterTitleFromFile(name, seriesTitle) {
+  const base = name.replace(/\.(cbz|zip)$/i, '');
+  if (base.toLowerCase().startsWith(seriesTitle.toLowerCase())) {
+    const rest = base.slice(seriesTitle.length).replace(/^[\s_\-–.:]+/, '');
+    if (rest) return rest;
+  }
+  return base;
+}
+
 // Ambil gambar halaman ke-i (mulai dari 0) dari satu chapter
 async function getPageBlob(chapter, i) {
   if (chapter.kind === 'zip') return extractZipEntry(chapter.blob, chapter.entries[i]);
+  if (chapter.kind === 'drive-zip' || chapter.kind === 'drive-folder') {
+    await ensureDriveChapter(chapter);
+    return getDrivePageBlob(chapter, i);
+  }
   return chapter.pages[i];
 }
+
+const isDriveChapter = (c) => c.kind === 'drive-zip' || c.kind === 'drive-folder';
 
 // Bikin gambar cover kecil (300x450) dari satu halaman, biar library ringan
 async function makeThumbnail(blob) {

@@ -28,6 +28,7 @@ function renderGrid() {
     const count = chaptersBySeries[s.id]?.length ?? 0;
     const cv = el('div', { class: 'cv' }, coverElement(s));
     if (s.bookmarked) cv.insertAdjacentHTML('beforeend', ribbon());
+    if (s.source === 'drive') cv.insertAdjacentHTML('beforeend', `<span class="src-badge" title="From Google Drive">${icon('cloud')}</span>`);
     return el('a', { class: 'card', href: `series.html?s=${enc(s.id)}`, 'aria-label': `${s.title}, ${count} chapters${s.bookmarked ? ', bookmarked' : ''}` },
       cv,
       el('span', { class: 'ct' }, s.title));
@@ -111,6 +112,12 @@ document.getElementById('demo-btn').addEventListener('click', async (e) => {
   toast('A new story has been archived.');
 });
 
+// ---------- Google Drive ----------
+const driveBtn = document.getElementById('drive-btn');
+driveBtn.addEventListener('click', () => openDriveSheet({ returnFocus: driveBtn, onSynced: () => load() }));
+document.getElementById('empty-drive')?.addEventListener('click', (e) => openDriveSheet({ returnFocus: e.currentTarget, onSynced: () => load() }));
+if (driveConfig.get().clientId) loadGoogleSignIn().catch(() => {});
+
 // ---------- Install (Android/Chrome); di iPhone kasih petunjuk manual ----------
 let installPrompt = null;
 const installBtn = document.getElementById('install-btn');
@@ -134,7 +141,7 @@ if (isIos && !isStandalone) document.getElementById('ios-hint').classList.remove
 // Data bisa berubah di halaman lain (misal habis baca), muat ulang pas balik ke sini
 addEventListener('pageshow', (e) => { if (e.persisted) load(); });
 
-load().catch((err) => {
+load().then(() => autoSyncDrive(() => load())).catch((err) => {
   empty.classList.remove('hidden');
   empty.querySelector('p').textContent = `Could not open your archive: ${err.message}`;
 });

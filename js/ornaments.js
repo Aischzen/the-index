@@ -20,6 +20,10 @@ const ICON_PATHS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="M13.5 6.5l4 4"/>',
   trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
   install: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+  cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5Z"/>',
+  download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>',
+  offline: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5Z"/><path d="M9 13.5l2.2 2.2L15.5 11"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.6L20 16M20 20v-4h-4"/>',
 };
 
 function icon(name, label) {
@@ -118,7 +122,15 @@ function drawFrame(el) {
   const d = Math.min(big ? 26 : 18, h / 2);
   const gap = big ? 5 : 4;
   const fill = el.dataset.fill || 'var(--bg)';
-  const svg = el.querySelector(':scope > svg.frame');
+  let svg = el.querySelector(':scope > svg.frame');
+  if (!svg) {
+    // Isi tombol baru diganti (innerHTML), bingkainya ikut kehapus: bikin lagi
+    svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'frame orn');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    el.prepend(svg);
+  }
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const r = big ? 4.5 : 3.5;
   svg.innerHTML = `
@@ -137,12 +149,8 @@ const frameObserver = typeof ResizeObserver !== 'undefined'
 // Pasang bingkai ke semua elemen .frame-btn / .frame-panel di dalam root
 function applyFrames(root = document) {
   root.querySelectorAll('.frame-btn, .frame-panel').forEach((el) => {
-    if (!el.querySelector(':scope > svg.frame')) {
-      const svg = document.createElementNS(SVG_NS, 'svg');
-      svg.setAttribute('class', 'frame orn');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      el.prepend(svg);
+    if (!el.dataset.framed) {
+      el.dataset.framed = '1';
       frameObserver?.observe(el);
     }
     drawFrame(el);

@@ -2,9 +2,6 @@
 //  - Tiap file CBZ/ZIP = satu chapter
 //  - Beberapa gambar yang dipilih barengan = satu chapter
 
-const ARCHIVE_RE = /\.(cbz|zip)$/i;
-const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
-
 // Tebak judul dari nama file, misal "One Piece - Chapter 12.cbz" -> "One Piece"
 function guessTitle(filename) {
   const base = filename.replace(/\.[^.]+$/, '');
@@ -14,17 +11,6 @@ function guessTitle(filename) {
     .replace(/[_]+/g, ' ')
     .trim();
   return cleaned || base;
-}
-
-// Nama chapter dari nama file. Judul manga di depannya dibuang biar ringkas:
-// "One Piece - Chapter 12.cbz" di judul "One Piece" -> "Chapter 12"
-function chapterTitleFromFile(name, seriesTitle) {
-  const base = name.replace(/\.(cbz|zip)$/i, '');
-  if (base.toLowerCase().startsWith(seriesTitle.toLowerCase())) {
-    const rest = base.slice(seriesTitle.length).replace(/^[\s_\-–.:]+/, '');
-    if (rest) return rest;
-  }
-  return base;
 }
 
 async function findOrCreateSeries(title) {
