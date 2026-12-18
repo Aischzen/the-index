@@ -1,10 +1,10 @@
-// Bikin manga dummy buat ngetes reader: npm run dummy
-// Hasilnya: 2 judul contoh di folder manga/ (satu pakai CBZ, satu pakai folder gambar)
+// Bikin file CBZ contoh buat ngetes fitur import: npm run dummy
+// Hasilnya ada di folder test-files/ (file ini cuma buat ngetes, nggak ikut ke GitHub)
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const ROOT = process.env.MANGA_DIR || path.join(__dirname, '..', 'manga');
+const OUT = path.join(__dirname, '..', 'test-files');
 
 function pageSvg(title, chapter, page, total, hue) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200">
@@ -19,46 +19,39 @@ function pageSvg(title, chapter, page, total, hue) {
 </svg>`;
 }
 
-function coverSvg(title, hue) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="hsl(${hue},70%,55%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360},70%,25%)"/>
-  </linearGradient></defs>
-  <rect width="600" height="900" fill="url(#g)"/>
-  <text x="300" y="440" font-family="sans-serif" font-size="56" font-weight="bold" text-anchor="middle" fill="#fff">${title}</text>
-  <text x="300" y="510" font-family="sans-serif" font-size="28" text-anchor="middle" fill="#fffc">manga dummy</text>
-</svg>`;
-}
-
-// ZIP sederhana (tanpa kompresi). CBZ = ZIP isi gambar, jadi ini cukup.
+// ZIP sederhana: halaman ganjil dikompres (deflate), genap nggak, biar dua-duanya kecoba
 function makeZip(files) {
   const locals = [];
   const centrals = [];
   let offset = 0;
-  for (const { name, data } of files) {
+  files.forEach(({ name, data }, i) => {
+    const method = i % 2 === 0 ? 8 : 0;
+    const stored = method === 8 ? zlib.deflateRawSync(data) : data;
     const nameBuf = Buffer.from(name);
     const crc = zlib.crc32(data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(method, 8);
     local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(stored.length, 18);
     local.writeUInt32LE(data.length, 22);
     local.writeUInt16LE(nameBuf.length, 26);
-    locals.push(local, nameBuf, data);
+    locals.push(local, nameBuf, stored);
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(method, 10);
     central.writeUInt32LE(crc, 16);
-    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(stored.length, 20);
     central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(nameBuf.length, 28);
     central.writeUInt32LE(offset, 42);
     centrals.push(central, nameBuf);
-    offset += 30 + nameBuf.length + data.length;
-  }
+    offset += 30 + nameBuf.length + stored.length;
+  });
   const centralSize = centrals.reduce((n, b) => n + b.length, 0);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
@@ -71,31 +64,15 @@ function makeZip(files) {
 
 const pad = (n) => String(n).padStart(3, '0');
 
-// Judul 1: chapter dalam bentuk CBZ, tanpa file cover (cover otomatis dari halaman pertama)
-const s1 = 'Contoh Manga CBZ';
-fs.mkdirSync(path.join(ROOT, s1), { recursive: true });
-for (let c = 1; c <= 12; c++) {
-  const total = 8 + (c % 4);
+fs.mkdirSync(OUT, { recursive: true });
+const title = 'Manga Tes';
+for (let c = 1; c <= 4; c++) {
+  const total = 8 + (c % 3);
   const chName = `Chapter ${c}`;
   const files = [];
   for (let p = 1; p <= total; p++) {
-    files.push({ name: `${pad(p)}.svg`, data: Buffer.from(pageSvg(s1, chName, p, total, (c * 30) % 360)) });
+    files.push({ name: `${chName}/${pad(p)}.svg`, data: Buffer.from(pageSvg(title, chName, p, total, (c * 50) % 360)) });
   }
-  fs.writeFileSync(path.join(ROOT, s1, `${chName}.cbz`), makeZip(files));
+  fs.writeFileSync(path.join(OUT, `${title} - ${chName}.cbz`), makeZip(files));
 }
-
-// Judul 2: chapter dalam bentuk folder gambar
-const s2 = 'Contoh Manga Folder';
-for (let c = 1; c <= 3; c++) {
-  const chName = `Chapter ${c}`;
-  const dir = path.join(ROOT, s2, chName);
-  fs.mkdirSync(dir, { recursive: true });
-  const total = 6;
-  for (let p = 1; p <= total; p++) {
-    fs.writeFileSync(path.join(dir, `${pad(p)}.svg`), pageSvg(s2, chName, p, total, 200 + c * 20));
-  }
-}
-// Judul ini punya file cover sendiri
-fs.writeFileSync(path.join(ROOT, s2, 'cover.svg'), coverSvg(s2, 200));
-
-console.log(`Manga dummy dibuat di: ${path.resolve(ROOT)}`);
+console.log(`File CBZ contoh dibuat di: ${path.resolve(OUT)}`);

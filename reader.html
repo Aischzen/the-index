@@ -2,9 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <title>Reader</title>
 </head>
 <body class="reader">
   <header class="topbar">
@@ -32,9 +38,7 @@
         <option value="width">Lebar penuh</option>
       </select>
     </label>
-    <div class="muted" style="font-size:12px;line-height:1.5">
-      Keyboard: ← → atau spasi buat pindah halaman.<br>Tap tengah layar buat sembunyiin menu.
-    </div>
+    <div class="muted small">Tap tengah layar buat sembunyiin menu.</div>
   </div>
 
   <main id="view"></main>
@@ -46,7 +50,9 @@
     <button id="next-ch" title="Chapter berikutnya">⏭</button>
   </footer>
 
-  <script src="common.js"></script>
-  <script src="reader.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/reader.js"></script>
 </body>
 </html>

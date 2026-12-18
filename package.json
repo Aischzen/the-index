@@ -1,18 +1,14 @@
 {
   "name": "manga-reader",
-  "version": "0.1.0",
-  "description": "Reader manga buat koleksi pribadi",
-  "main": "server.js",
+  "version": "0.2.0",
+  "description": "Aplikasi baca manga pribadi yang jalan langsung di HP (PWA), bisa offline",
   "private": true,
   "scripts": {
-    "start": "node server.js",
-    "dummy": "node scripts/make-dummy.js"
+    "dev": "node scripts/serve.js",
+    "dummy": "node scripts/make-dummy.js",
+    "icons": "node scripts/make-icons.js"
   },
   "engines": {
     "node": ">=22"
-  },
-  "dependencies": {
-    "express": "^4.21.2",
-    "yauzl": "^3.2.0"
   }
 }

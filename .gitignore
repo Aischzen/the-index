@@ -1,4 +1,2 @@
 node_modules/
-manga/
-data/*.json
-data/*.tmp
+test-files/

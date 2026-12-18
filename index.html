@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Manga Reader</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1>📚 Library</h1>
+    <button id="install-btn" class="hidden">⬇ Install</button>
+    <button id="add-btn" class="btn-accent">+ Tambah</button>
+  </header>
+  <main class="container">
+    <input id="search" class="input search hidden" type="search" placeholder="Cari judul…">
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty hidden">
+      <p>Belum ada manga di sini.</p>
+      <p class="muted">Tekan <b>+ Tambah</b> terus pilih file CBZ/ZIP atau gambar dari HP lo.</p>
+      <button id="demo-btn">Coba pakai manga contoh dulu</button>
+    </div>
+    <div id="storage" class="muted small storage"></div>
+    <div id="ios-hint" class="muted small storage hidden">
+      Biar bisa dibuka kayak aplikasi: tekan tombol <b>Share</b> di Safari → <b>Add to Home Screen</b>.
+    </div>
+  </main>
+  <script src="js/zip.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/import.js"></script>
+  <script src="js/library.js"></script>
+</body>
+</html>
