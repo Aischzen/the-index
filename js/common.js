@@ -65,8 +65,39 @@ function coverElement(series) {
     img.src = URL.createObjectURL(series.cover);
     return img;
   }
-  return el('div', { class: 'cover-placeholder' }, series.title);
+  const ph = el('div', { class: 'cover-placeholder' });
+  ph.innerHTML = EYE;
+  ph.append(series.title);
+  return ph;
 }
+
+// Tampilkan pesan singkat di bawah layar
+function toast(message) {
+  const box = document.getElementById('toast');
+  if (!box) return;
+  box.textContent = message;
+  box.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => box.classList.remove('show'), 2600);
+}
+
+// Pesan yang mau ditampilin di halaman berikutnya (setelah pindah halaman)
+function toastAfterNavigate(message) {
+  sessionStorage.setItem('toast', message);
+}
+function flushPendingToast() {
+  const msg = sessionStorage.getItem('toast');
+  if (msg) { sessionStorage.removeItem('toast'); toast(msg); }
+}
+
+// "Chapter 12" -> "Ch. 12" biar ringkas
+const shortChapter = (title) => title.replace(/^chapter\s*/i, 'Ch. ');
+
+// Pasang ornamen & bingkai ke halaman
+applyOrnaments();
+applyFrames();
+if (document.fonts?.ready) document.fonts.ready.then(() => applyFrames());
+flushPendingToast();
 
 // Minta browser jangan hapus data kita kalau memori HP mulai penuh
 function requestPersistentStorage() {

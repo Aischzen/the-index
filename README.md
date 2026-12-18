@@ -1,4 +1,8 @@
-# 📚 Manga Reader
+# INDEX
+
+*“Don’t you think that’s a wonderful story?”*
+
+Arsip manga pribadi bergaya Modern Gothic × Grimoire.
 
 Aplikasi baca manga pribadi yang **jalan langsung di HP**. Nggak butuh PC atau server, dan bisa dibaca **offline**.
 Bisa di Android maupun iPhone.
@@ -11,7 +15,8 @@ Bisa di Android maupun iPhone.
 - Otomatis inget halaman terakhir yang dibaca
 - Bisa di-install ke home screen kayak aplikasi biasa, dan tetep jalan tanpa internet
 - Hapus chapter/judul, ganti judul, lihat memori yang kepake
-- Tombol **"Coba pakai manga contoh"** buat nyobain tanpa file apa pun
+- Tombol **"Try with sample manga"** buat nyobain tanpa file apa pun
+- Panel **Continue Reading**, bookmark (pita merah), pencarian, dan urutan library (terakhir dibaca, baru ditambah, A–Z, bookmark dulu)
 
 ## Penting diketahui
 - Manga lo disimpen **di browser HP** itu sendiri. Nggak di-upload ke mana pun, dan nggak bisa dilihat orang lain.
@@ -50,6 +55,8 @@ npm run icons    # bikin ulang ikon aplikasi
 | `series.html`, `js/series.js` | Halaman daftar chapter, plus edit/hapus |
 | `reader.html`, `js/reader.js` | Reader (mode scroll dan per halaman) |
 | `js/import.js` | Import file dari HP, plus manga contoh |
+| `js/ornaments.js` | Ornamen & ikon SVG (mata, sayap, pita, segel, sulur, bingkai segi enam) |
+| `fonts/` | Font Cinzel Decorative, Cinzel, Cormorant Garamond (lisensi OFL, file lisensinya ada di folder ini) |
 | `js/zip.js` | Pembaca file CBZ/ZIP langsung di browser |
 | `js/db.js` | Penyimpanan di HP (IndexedDB) |
 | `sw.js` | Bikin aplikasi bisa jalan offline. **Naikin `VERSION`** tiap kali ubah file aplikasi, biar HP ngambil versi baru |

@@ -1,42 +1,57 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#09090B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="INDEX">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/cinzel-decorative.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <title>Manga Reader</title>
+  <title>INDEX</title>
 </head>
 <body>
-  <header class="topbar">
-    <a href="./"><button>← Library</button></a>
-    <h1 id="title"></h1>
-    <button id="edit-btn">Edit</button>
-  </header>
-  <main class="container">
-    <section class="series-head">
-      <div id="cover" class="cover-box"></div>
-      <div class="detail">
-        <h2 id="name"></h2>
-        <div id="count" class="muted"></div>
-        <div class="row">
-          <a id="continue"><button class="btn-accent" id="continue-btn">Mulai baca</button></a>
-          <button id="add-btn">+ Chapter</button>
-        </div>
-        <div id="edit-actions" class="row hidden">
-          <button id="rename-btn">✏️ Ganti judul</button>
-          <button id="delete-btn" class="btn-danger">🗑 Hapus judul ini</button>
-        </div>
+  <section class="hero">
+    <div id="cover" class="hero-cover"></div>
+    <a id="back-link" class="icon-btn hero-back" href="./" aria-label="Back to library" data-icon="back"></a>
+    <button id="bookmark-btn" class="hero-ribbon" type="button" aria-pressed="false" aria-label="Bookmark this title"><span data-orn="ribbon"></span></button>
+    <div class="hero-text">
+      <h1 id="name"></h1>
+      <div id="count" class="meta"></div>
+    </div>
+  </section>
+
+  <main class="page">
+    <div id="detail" class="detail-actions">
+      <a id="continue" class="frame-btn primary"><span data-icon="book"></span><span id="continue-btn">Start reading</span></a>
+      <div class="row">
+        <button id="add-btn" class="frame-btn small" type="button">+ Chapter</button>
+        <button id="edit-btn" class="frame-btn small" type="button" aria-pressed="false">Edit</button>
       </div>
-    </section>
+      <div id="edit-actions" class="row hidden">
+        <button id="rename-btn" class="frame-btn small" type="button">Rename</button>
+        <button id="delete-btn" class="frame-btn small danger" type="button">Delete title</button>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span class="spacer" aria-hidden="true"></span>
+      <span class="rule" aria-hidden="true"></span><span class="tick" data-orn="star"></span>
+      <h2>CHAPTERS</h2>
+      <span class="tick" data-orn="star"></span><span class="rule r" aria-hidden="true"></span>
+      <button id="order-btn" class="icon-btn" type="button" aria-label="Reverse chapter order" data-icon="sort"></button>
+    </div>
     <ul id="chapters" class="chapters"></ul>
-    <div id="empty" class="empty hidden"></div>
+    <div id="empty" class="empty hidden"><p></p><a class="frame-btn" href="./">Back to library</a></div>
   </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/ornaments.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/db.js"></script>
   <script src="js/common.js"></script>

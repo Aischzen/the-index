@@ -33,7 +33,7 @@ async function findOrCreateSeries(title) {
   if (found) return found;
   const series = { id: newId(), title, cover: null, createdAt: Date.now(), last: null };
   await db.putSeries(series);
-  return series;
+  return { ...series, isNew: true };
 }
 
 async function importChapters({ title, archives, images, imageChapterTitle, onProgress }) {
@@ -48,10 +48,10 @@ async function importChapters({ title, archives, images, imageChapterTitle, onPr
   for (const file of sorted) {
     onProgress?.(++step, total, file.name);
     const chTitle = chapterTitleFromFile(file.name, series.title);
-    if (existing.has(chTitle.toLowerCase())) { errors.push(`${file.name}: chapter ini udah ada`); continue; }
+    if (existing.has(chTitle.toLowerCase())) { errors.push(`${file.name}: this chapter is already in the archive`); continue; }
     try {
       const entries = await readZipIndex(file);
-      if (!entries.length) throw new Error('nggak ada gambar di dalamnya');
+      if (!entries.length) throw new Error('no images inside');
       const chapter = {
         id: newId(), seriesId: series.id, title: chTitle, kind: 'zip',
         blob: file, entries, pageCount: entries.length, size: file.size, progress: null, addedAt: Date.now(),
@@ -68,7 +68,7 @@ async function importChapters({ title, archives, images, imageChapterTitle, onPr
     onProgress?.(++step, total, imageChapterTitle);
     const chTitle = imageChapterTitle.trim() || `Chapter ${existing.size + 1}`;
     if (existing.has(chTitle.toLowerCase())) {
-      errors.push(`${chTitle}: chapter ini udah ada`);
+      errors.push(`${chTitle}: this chapter is already in the archive`);
     } else {
       const pages = [...images].sort((a, b) => naturalSort(a.name, b.name));
       const chapter = {
@@ -79,6 +79,13 @@ async function importChapters({ title, archives, images, imageChapterTitle, onPr
       added.push(chapter);
     }
   }
+
+  // Judul baru tapi nggak ada chapter yang berhasil masuk: jangan tinggalin judul kosong
+  if (!added.length && series.isNew) {
+    await db.deleteSeries(series.id);
+    return { series, added, errors };
+  }
+  delete series.isNew;
 
   // Bikin cover dari halaman pertama chapter pertama kalau belum ada
   if (!series.cover && added.length) {
@@ -93,87 +100,124 @@ async function importChapters({ title, archives, images, imageChapterTitle, onPr
   return { series, added, errors };
 }
 
-// ---------- Tampilan dialog import ----------
-async function openImportDialog({ presetTitle = '' } = {}) {
+// ---------- Tampilan dialog import (muncul dari bawah) ----------
+async function openImportDialog({ presetTitle = '', returnFocus = null } = {}) {
   const allSeries = await db.allSeries();
   let archives = [];
   let images = [];
+  let busy = false;
 
-  const fileInput = el('input', { type: 'file', multiple: true, class: 'hidden' });
-  const titleInput = el('input', { class: 'input', list: 'series-titles', placeholder: 'Misal: One Piece', value: presetTitle });
+  const fileInput = el('input', { type: 'file', multiple: true, class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' });
+  const titleInput = el('input', { id: 'import-title', class: 'input', list: 'series-titles', placeholder: 'e.g. After Rain', value: presetTitle, autocomplete: 'off' });
   const datalist = el('datalist', { id: 'series-titles' }, ...allSeries.map((s) => el('option', { value: s.title })));
-  const summary = el('div', { class: 'muted' }, 'Belum ada file dipilih');
-  const chapterInput = el('input', { class: 'input', placeholder: 'Misal: Chapter 1' });
-  const chapterRow = el('label', { class: 'field hidden' }, 'Nama chapter (buat gambar)', chapterInput);
-  const status = el('div', { class: 'status' });
-  const importBtn = el('button', { class: 'btn-accent', disabled: true }, 'Import');
-  const cancelBtn = el('button', { type: 'button' }, 'Batal');
+  const summary = el('div', { class: 'file-summary', 'aria-live': 'polite' }, 'No files chosen yet');
+  const chapterInput = el('input', { id: 'import-chapter', class: 'input', placeholder: 'e.g. Chapter 1', autocomplete: 'off' });
+  const chapterRow = el('label', { class: 'field hidden', for: 'import-chapter' }, 'Chapter name (for images)', chapterInput);
+  const status = el('div', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const chooseBtn = el('button', { type: 'button', class: 'frame-btn choose', 'data-fill': 'var(--surface)' });
+  chooseBtn.innerHTML = `${icon('folder')}<span>Choose files</span>`;
+  const importBtn = el('button', { type: 'button', class: 'frame-btn primary', 'data-fill': 'var(--bg)', disabled: true }, 'Import');
+  const cancelBtn = el('button', { type: 'button', class: 'text-btn' }, 'Cancel');
+  const closeBtn = el('button', { type: 'button', class: 'icon-btn sheet-close', 'aria-label': 'Close' });
+  closeBtn.innerHTML = icon('close');
 
-  const dialog = el('dialog', { class: 'sheet' },
-    el('h3', {}, 'Tambah manga'),
-    el('label', { class: 'field' }, 'Judul manga', titleInput, datalist),
-    el('div', { class: 'field' },
-      'File',
-      el('button', { type: 'button', onclick: () => fileInput.click() }, '📁 Pilih file CBZ/ZIP atau gambar'),
-      summary),
+  const body = el('div', { class: 'sheet-body' },
+    closeBtn,
+    el('h2', { id: 'import-heading' }, 'Import manga'),
+    el('label', { class: 'field', for: 'import-title' }, 'Title', titleInput, datalist),
+    chooseBtn,
+    summary,
     chapterRow,
-    el('div', { class: 'muted small' },
-      'Tiap file CBZ/ZIP jadi 1 chapter. Kalau milih beberapa gambar sekaligus, semua gambarnya jadi 1 chapter.'),
+    el('div', { class: 'hint' }, 'Each CBZ/ZIP file becomes one chapter. Several images chosen together become one chapter.'),
     status,
-    el('div', { class: 'actions' }, cancelBtn, importBtn),
+    el('div', { class: 'sheet-actions' }, importBtn, cancelBtn),
     fileInput);
+  for (const pos of ['tl', 'tr', 'bl', 'br']) body.insertAdjacentHTML('afterbegin', VINE.replace('class="orn vine"', `class="orn vine ${pos}"`));
+  const dialog = el('dialog', { class: 'sheet', 'aria-labelledby': 'import-heading' });
+  dialog.innerHTML = SEAL;
+  dialog.append(body);
 
+  const refreshImportBtn = () => {
+    importBtn.disabled = busy || !(archives.length || images.length) || !titleInput.value.trim();
+  };
+
+  chooseBtn.addEventListener('click', () => fileInput.click());
+  titleInput.addEventListener('input', refreshImportBtn);
   fileInput.addEventListener('change', () => {
     const files = [...fileInput.files];
     archives = files.filter((f) => ARCHIVE_RE.test(f.name));
     images = files.filter((f) => !ARCHIVE_RE.test(f.name) && (f.type.startsWith('image/') || IMAGE_RE.test(f.name)));
     const ignored = files.length - archives.length - images.length;
     const parts = [];
-    if (archives.length) parts.push(`${archives.length} file CBZ/ZIP`);
-    if (images.length) parts.push(`${images.length} gambar`);
-    if (ignored) parts.push(`${ignored} file dilewati (bukan CBZ/ZIP/gambar)`);
-    summary.textContent = parts.join(' · ') || 'Nggak ada file yang bisa dipakai';
+    if (archives.length) parts.push(`${archives.length} CBZ/ZIP ${archives.length === 1 ? 'file' : 'files'}`);
+    if (images.length) parts.push(`${images.length} ${images.length === 1 ? 'image' : 'images'}`);
+    if (ignored) parts.push(`${ignored} skipped (not CBZ/ZIP/image)`);
+    summary.textContent = parts.join(' · ') || 'None of these files can be imported';
+    status.textContent = '';
     chapterRow.classList.toggle('hidden', !images.length);
     if (images.length && !chapterInput.value) chapterInput.value = 'Chapter 1';
     if (!titleInput.value.trim() && files.length) titleInput.value = guessTitle((archives[0] || images[0] || files[0]).name);
-    importBtn.disabled = !(archives.length || images.length);
+    refreshImportBtn();
   });
 
   document.body.append(dialog);
   dialog.showModal();
+  applyFrames(dialog);
+  (presetTitle ? chooseBtn : titleInput).focus();
 
   return new Promise((resolve) => {
-    const close = (result) => { dialog.close(); dialog.remove(); resolve(result); };
+    let finished = null;
+    const close = (result) => {
+      if (busy) return;
+      dialog.close();
+      dialog.remove();
+      returnFocus?.focus();
+      resolve(result ?? finished);
+    };
     cancelBtn.addEventListener('click', () => close(null));
-    dialog.addEventListener('cancel', (e) => { if (importBtn.dataset.busy) e.preventDefault(); else close(null); });
+    closeBtn.addEventListener('click', () => close(null));
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
+    // Ketuk area gelap di luar dialog = tutup
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) close(null); });
 
     importBtn.addEventListener('click', async () => {
       const title = titleInput.value.trim();
-      if (!title) { status.textContent = 'Isi judul manganya dulu ya'; titleInput.focus(); return; }
-      importBtn.disabled = true;
+      if (busy) return; // cegah submit ganda
+      if (!title) { status.textContent = 'Please give this manga a title.'; titleInput.focus(); return; }
+      busy = true;
+      refreshImportBtn();
       cancelBtn.disabled = true;
-      importBtn.dataset.busy = '1';
+      closeBtn.disabled = true;
       try {
         const result = await importChapters({
           title, archives, images, imageChapterTitle: chapterInput.value,
-          onProgress: (i, n, name) => { status.textContent = `Mengimpor ${i}/${n}: ${name}`; },
+          onProgress: (i, n, name) => { status.textContent = `Archiving ${i} of ${n}: ${name}`; },
         });
+        busy = false;
+        cancelBtn.disabled = false;
+        closeBtn.disabled = false;
         if (result.errors.length) {
+          // Sebagian gagal: tampilkan alasannya, dialog tetap terbuka
+          finished = result;
           status.replaceChildren(
-            el('div', {}, `${result.added.length} chapter berhasil, ${result.errors.length} gagal:`),
+            el('div', { class: result.added.length ? 'ok' : '' },
+              `${result.added.length} imported, ${result.errors.length} failed:`),
             ...result.errors.map((e) => el('div', { class: 'error' }, `• ${e}`)));
-          cancelBtn.disabled = false;
-          cancelBtn.textContent = 'Tutup';
-          delete importBtn.dataset.busy;
-          cancelBtn.onclick = () => close(result);
+          cancelBtn.textContent = 'Close';
+          archives = [];
+          images = [];
+          fileInput.value = '';
+          summary.textContent = 'Choose other files to try again';
+          refreshImportBtn();
         } else {
           close(result);
         }
       } catch (err) {
-        status.textContent = `Gagal: ${err.message}`;
-        importBtn.disabled = false;
+        busy = false;
+        status.replaceChildren(el('div', { class: 'error' }, `Import failed: ${err.message}`));
         cancelBtn.disabled = false;
-        delete importBtn.dataset.busy;
+        closeBtn.disabled = false;
+        refreshImportBtn();
       }
     });
   });

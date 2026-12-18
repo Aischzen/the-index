@@ -63,24 +63,40 @@ addEventListener('pagehide', () => { if (chapter) saveProgress(true); });
 function setCurrent(n) {
   current = Math.min(Math.max(1, n), chapter.pageCount);
   slider.value = current;
+  updateSliderFill();
   pageLabel.textContent = `${current} / ${chapter.pageCount}`;
   history.replaceState(null, '', readerUrl(seriesId, chapterId, current));
   saveProgress();
 }
 
+// Isi garis amber slider sampai posisi halaman sekarang
+function updateSliderFill() {
+  const max = Number(slider.max) || 1;
+  const pct = max > 1 ? ((Number(slider.value) - 1) / (max - 1)) * 100 : 100;
+  slider.style.setProperty('--pct', `${pct}%`);
+}
+
 // ---------- Ujung chapter ----------
 function chapterEnd(paged) {
   const box = el('div', { class: `chapter-end ${paged ? 'paged' : ''}` },
-    el('div', { class: 'muted' }, `Selesai: ${chapter.title}`));
+    el('div', { class: 'end-title' }, `End of ${chapter.title}`));
   if (nextId) {
-    box.append(el('a', { href: readerUrl(seriesId, nextId) },
-      el('button', { class: 'btn-accent' }, 'Chapter berikutnya →')));
+    box.append(el('a', { class: 'frame-btn primary', href: readerUrl(seriesId, nextId) }, 'Next chapter'));
   } else {
-    box.append(el('div', {}, 'Ini chapter terakhir 🎉'));
+    box.append(el('div', { class: 'muted' }, 'This is the latest chapter.'));
   }
-  box.append(el('a', { href: `series.html?s=${enc(seriesId)}` }, el('button', {}, 'Daftar chapter')));
-  if (paged) box.append(el('button', { onclick: () => box.remove() }, 'Tutup'));
+  box.append(el('a', { class: 'frame-btn small', href: `series.html?s=${enc(seriesId)}` }, 'All chapters'));
+  if (paged) box.append(el('button', { class: 'text-btn', type: 'button', onclick: () => box.remove() }, 'Close'));
+  requestAnimationFrame(() => applyFrames(box));
   return box;
+}
+
+// Bedakan tap dari geser/scroll: kalau jari pindah lebih dari 10px, itu bukan tap
+let downAt = null;
+addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; }, { passive: true });
+function isTap(e) {
+  if (!downAt) return true;
+  return Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 10;
 }
 
 // ---------- Mode scroll ----------
@@ -90,7 +106,7 @@ let observer = null;
 function loadScrollImg(img) {
   if (img.dataset.state) return;
   img.dataset.state = 'loading';
-  pageUrl(Number(img.dataset.page)).then((url) => { img.src = url; }).catch(() => { img.alt = 'Gagal memuat halaman'; });
+  pageUrl(Number(img.dataset.page)).then((url) => { img.src = url; }).catch(() => { img.alt = 'Page failed to load'; });
 }
 
 function renderScroll() {
@@ -107,7 +123,7 @@ function renderScroll() {
     img.addEventListener('load', () => {
       img.classList.add('loaded');
       // Gambar di atas target baru kebuka -> posisi bisa geser, jadi lompat lagi ke target
-      if (jumpTarget && n < jumpTarget) scrollImgs[jumpTarget - 1].scrollIntoView({ block: 'start' });
+      if (jumpTarget && n <= jumpTarget) scrollImgs[jumpTarget - 1].scrollIntoView({ block: 'start' });
       settleJump();
     });
     scrollImgs.push(img);
@@ -115,14 +131,15 @@ function renderScroll() {
     wrap.append(img);
   }
   wrap.append(chapterEnd(false));
-  wrap.addEventListener('click', (e) => { if (e.target.tagName === 'IMG') toggleUI(); });
+  wrap.addEventListener('click', (e) => { if (e.target.tagName === 'IMG' && isTap(e)) toggleUI(); });
   view.replaceChildren(wrap);
   goTo(current);
 }
 
 function settleJump() {
   if (!jumpTarget) return;
-  if (scrollImgs.slice(0, jumpTarget - 1).every((img) => img.classList.contains('loaded'))) jumpTarget = null;
+  // Target dan semua halaman di atasnya udah kebuka = posisi udah stabil
+  if (scrollImgs.slice(0, jumpTarget).every((img) => img.classList.contains('loaded'))) jumpTarget = null;
 }
 // Begitu user scroll sendiri, berhenti maksa posisi
 for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => { jumpTarget = null; }, { passive: true });
@@ -156,9 +173,9 @@ function renderPaged() {
   wrap.append(pagedImg);
   // Area tap kiri/kanan. Arah "maju" tergantung setting (manga: kiri = maju)
   const forwardIsLeft = settings.direction === 'rtl';
-  const left = el('div', { class: 'tap-zone left', onclick: () => (forwardIsLeft ? nextPage() : prevPage()) });
-  const right = el('div', { class: 'tap-zone right', onclick: () => (forwardIsLeft ? prevPage() : nextPage()) });
-  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target === pagedImg) toggleUI(); });
+  const left = el('div', { class: 'tap-zone left', 'aria-hidden': 'true', onclick: (e) => { if (isTap(e)) (forwardIsLeft ? nextPage() : prevPage()); } });
+  const right = el('div', { class: 'tap-zone right', 'aria-hidden': 'true', onclick: (e) => { if (isTap(e)) (forwardIsLeft ? prevPage() : nextPage()); } });
+  wrap.addEventListener('click', (e) => { if ((e.target === wrap || e.target === pagedImg) && isTap(e)) toggleUI(); });
   view.replaceChildren(wrap, left, right);
   goTo(current);
 }
@@ -210,7 +227,11 @@ function render() {
 
 function toggleUI() {
   document.body.classList.toggle('hide-ui');
+  closeSettings();
+}
+function closeSettings() {
   settingsBox.classList.add('hidden');
+  document.getElementById('settings-btn').setAttribute('aria-expanded', 'false');
 }
 
 for (const key of ['mode', 'direction', 'fit']) {
@@ -225,10 +246,14 @@ for (const key of ['mode', 'direction', 'fit']) {
 
 document.getElementById('settings-btn').addEventListener('click', (e) => {
   e.stopPropagation();
-  settingsBox.classList.toggle('hidden');
+  const open = settingsBox.classList.toggle('hidden') === false;
+  e.currentTarget.setAttribute('aria-expanded', String(open));
 });
 
-slider.addEventListener('input', () => { pageLabel.textContent = `${slider.value} / ${chapter.pageCount}`; });
+slider.addEventListener('input', () => {
+  pageLabel.textContent = `${slider.value} / ${chapter.pageCount}`;
+  updateSliderFill();
+});
 slider.addEventListener('change', () => goTo(Number(slider.value)));
 
 addEventListener('keydown', (e) => {
@@ -245,7 +270,7 @@ async function start() {
   document.getElementById('back').href = `series.html?s=${enc(seriesId)}`;
   [series, chapter] = await Promise.all([db.getSeries(seriesId), db.getChapter(chapterId)]);
   if (!series || !chapter) {
-    view.replaceChildren(el('div', { class: 'empty' }, 'Chapter ini nggak ketemu (mungkin udah dihapus).'));
+    view.replaceChildren(el('div', { class: 'empty' }, el('p', {}, 'This chapter is no longer in your archive.')));
     return;
   }
   const chapters = await db.chaptersOf(seriesId);
@@ -253,8 +278,9 @@ async function start() {
   prevId = chapters[idx - 1]?.id ?? null;
   nextId = chapters[idx + 1]?.id ?? null;
 
-  document.title = `${chapter.title} – ${series.title}`;
-  document.getElementById('title').textContent = `${series.title} · ${chapter.title}`;
+  document.title = `${chapter.title} · ${series.title}`;
+  document.getElementById('title').textContent = series.title;
+  document.getElementById('subtitle').textContent = chapter.title;
   slider.max = chapter.pageCount;
 
   const prevBtn = document.getElementById('prev-ch');
@@ -272,5 +298,5 @@ async function start() {
 }
 
 start().catch((err) => {
-  view.replaceChildren(el('div', { class: 'empty' }, `Gagal membuka chapter: ${err.message}`));
+  view.replaceChildren(el('div', { class: 'empty' }, el('p', {}, `Could not open this chapter: ${err.message}`)));
 });

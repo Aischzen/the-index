@@ -1,36 +1,90 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#09090B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="INDEX">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/cinzel-decorative.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <title>Manga Reader</title>
+  <title>INDEX</title>
 </head>
 <body>
-  <header class="topbar">
-    <h1>📚 Library</h1>
-    <button id="install-btn" class="hidden">⬇ Install</button>
-    <button id="add-btn" class="btn-accent">+ Tambah</button>
-  </header>
-  <main class="container">
-    <input id="search" class="input search hidden" type="search" placeholder="Cari judul…">
-    <div id="grid" class="grid"></div>
+  <main class="page">
+    <header class="lib-head">
+      <span class="head-ribbon" data-orn="ribbon"></span>
+      <h1 class="wordmark">INDEX</h1>
+      <div class="head-actions">
+        <span class="vsep" aria-hidden="true"></span>
+        <button id="search-toggle" class="icon-btn" type="button" aria-label="Search library" aria-expanded="false" aria-controls="search-row" data-icon="search"></button>
+        <button id="add-btn" class="icon-btn" type="button" aria-label="Import manga" data-icon="plus"></button>
+      </div>
+    </header>
+
+    <div id="search-row" class="search-row hidden">
+      <label class="sr-only" for="search">Search titles</label>
+      <input id="search" class="input" type="search" placeholder="Search titles…" autocomplete="off">
+    </div>
+
+    <div class="crest">
+      <span data-orn="wings"></span>
+      <p class="quote">“Don’t you think that’s a wonderful story?”</p>
+      <div class="crest-line" aria-hidden="true"><span></span><span class="star" data-orn="star"></span><span></span></div>
+    </div>
+
+    <a id="continue-panel" class="frame-panel continue hidden" href="#">
+      <span class="vine tr" data-orn="vine"></span>
+      <span class="vine bl" data-orn="vine"></span>
+      <span class="label"><span class="star" data-orn="star"></span>CONTINUE READING<span class="star" data-orn="star"></span></span>
+      <span id="continue-title" class="c-title"></span>
+      <span id="continue-meta" class="c-meta"></span>
+      <span class="c-row">
+        <span id="continue-progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span data-orn="eye"></span></span>
+        <span data-icon="next"></span>
+      </span>
+    </a>
+
+    <section id="library-section" class="hidden" aria-labelledby="library-heading">
+      <div class="section-title">
+        <span class="spacer" aria-hidden="true"></span>
+        <span class="rule" aria-hidden="true"></span><span class="tick" data-orn="star"></span>
+        <h2 id="library-heading">LIBRARY</h2>
+        <span class="tick" data-orn="star"></span><span class="rule r" aria-hidden="true"></span>
+        <span class="sort-wrap">
+          <span class="icon-btn" data-icon="sort"></span>
+          <select id="sort" aria-label="Sort library">
+            <option value="recent">Recently read</option>
+            <option value="added">Recently added</option>
+            <option value="title">Title A–Z</option>
+            <option value="bookmarked">Bookmarked first</option>
+          </select>
+        </span>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="no-match" class="muted small hidden" style="text-align:center">No title matches your search.</p>
+    </section>
+
     <div id="empty" class="empty hidden">
-      <p>Belum ada manga di sini.</p>
-      <p class="muted">Tekan <b>+ Tambah</b> terus pilih file CBZ/ZIP atau gambar dari HP lo.</p>
-      <button id="demo-btn">Coba pakai manga contoh dulu</button>
+      <p>Every archive begins with a single story.</p>
+      <button id="empty-import" class="frame-btn primary" type="button"><span data-icon="folder"></span>Import manga</button>
+      <button id="demo-btn" class="text-btn" type="button">Try with sample manga</button>
     </div>
-    <div id="storage" class="muted small storage"></div>
-    <div id="ios-hint" class="muted small storage hidden">
-      Biar bisa dibuka kayak aplikasi: tekan tombol <b>Share</b> di Safari → <b>Add to Home Screen</b>.
-    </div>
+
+    <footer class="lib-foot">
+      <button id="install-btn" class="frame-btn small hidden" type="button"><span data-icon="install"></span>Install app</button>
+      <div id="ios-hint" class="muted small hidden">To install: tap <b>Share</b> in Safari → <b>Add to Home Screen</b>.</div>
+      <div id="storage" class="muted small"></div>
+    </footer>
   </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/ornaments.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/db.js"></script>
   <script src="js/common.js"></script>

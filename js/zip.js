@@ -30,13 +30,13 @@ async function readZipIndex(blob) {
   for (let i = tailSize - 22; i >= 0; i--) {
     if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd === -1) throw new Error('Bukan file ZIP/CBZ yang valid');
+  if (eocd === -1) throw new Error('not a valid ZIP/CBZ file');
 
   const count = tail.getUint16(eocd + 10, true);
   const cdSize = tail.getUint32(eocd + 12, true);
   const cdOffset = tail.getUint32(eocd + 16, true);
   if (count === 0xffff || cdOffset === 0xffffffff) {
-    throw new Error('File ZIP ini kegedean (format ZIP64), belum didukung');
+    throw new Error('this ZIP is too large (ZIP64), not supported yet');
   }
 
   // 2. Baca daftar isi
@@ -45,7 +45,7 @@ async function readZipIndex(blob) {
   const entries = [];
   let p = 0;
   for (let i = 0; i < count; i++) {
-    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error('Isi file ZIP rusak');
+    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error('the ZIP file is damaged');
     const flags = cd.getUint16(p + 8, true);
     const method = cd.getUint16(p + 10, true);
     const compSize = cd.getUint32(p + 20, true);
@@ -59,8 +59,8 @@ async function readZipIndex(blob) {
 
     const hidden = name.split('/').some((part) => part.startsWith('.') || part === '__MACOSX');
     if (name.endsWith('/') || hidden || !ZIP_IMAGE_EXT.test(name)) continue;
-    if (flags & 1) throw new Error('File ZIP pakai password, nggak bisa dibuka');
-    if (method !== 0 && method !== 8) throw new Error('Format kompresi ZIP ini belum didukung');
+    if (flags & 1) throw new Error('the ZIP is password-protected');
+    if (method !== 0 && method !== 8) throw new Error('this ZIP compression method is not supported');
     entries.push({ name, method, compSize, size, offset });
   }
   return entries.sort((a, b) => naturalSort(a.name, b.name));
@@ -69,7 +69,7 @@ async function readZipIndex(blob) {
 // Ambil satu gambar dari dalam ZIP
 async function extractZipEntry(blob, entry) {
   const header = await readBytes(blob, entry.offset, 30);
-  if (header.getUint32(0, true) !== 0x04034b50) throw new Error('Isi file ZIP rusak');
+  if (header.getUint32(0, true) !== 0x04034b50) throw new Error('the ZIP file is damaged');
   const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
   const data = blob.slice(start, start + entry.compSize);
   const type = mimeOf(entry.name);

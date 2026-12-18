@@ -1,55 +1,62 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#09090B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="INDEX">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/cinzel-decorative.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <title>Reader</title>
+  <title>INDEX · Reader</title>
 </head>
 <body class="reader">
-  <header class="topbar">
-    <a id="back"><button>←</button></a>
-    <h1 id="title"></h1>
-    <button id="settings-btn" title="Pengaturan">⚙️</button>
+  <header class="r-top">
+    <a id="back" class="icon-btn" aria-label="Back to chapters" data-icon="back"></a>
+    <div class="r-title">
+      <h1 id="title"></h1>
+      <div id="subtitle" class="sub"></div>
+    </div>
+    <button id="settings-btn" class="icon-btn" type="button" aria-label="Reading settings" aria-expanded="false" aria-controls="settings" data-icon="gear"></button>
   </header>
 
   <div id="settings" class="settings hidden">
-    <label>Mode baca
+    <label>Reading mode
       <select id="mode">
         <option value="scroll">Scroll (webtoon)</option>
-        <option value="paged">Per halaman</option>
+        <option value="paged">Page by page</option>
       </select>
     </label>
-    <label>Arah halaman
+    <label>Direction
       <select id="direction">
-        <option value="rtl">Kanan → kiri (manga)</option>
-        <option value="ltr">Kiri → kanan</option>
+        <option value="rtl">Right → left (manga)</option>
+        <option value="ltr">Left → right</option>
       </select>
     </label>
-    <label>Ukuran gambar
+    <label>Image size
       <select id="fit">
-        <option value="screen">Muat layar</option>
-        <option value="width">Lebar penuh</option>
+        <option value="screen">Fit screen</option>
+        <option value="width">Full width</option>
       </select>
     </label>
-    <div class="muted small">Tap tengah layar buat sembunyiin menu.</div>
+    <div class="muted small">Tap the middle of the page to show or hide the controls.</div>
   </div>
 
   <main id="view"></main>
 
-  <footer class="bottombar">
-    <button id="prev-ch" title="Chapter sebelumnya">⏮</button>
-    <input id="slider" type="range" min="1" value="1">
+  <footer class="r-bottom">
+    <button id="prev-ch" class="icon-btn" type="button" aria-label="Previous chapter" data-icon="back"></button>
+    <input id="slider" class="eye-range" type="range" min="1" value="1" aria-label="Page">
     <span id="page-label" class="page-label"></span>
-    <button id="next-ch" title="Chapter berikutnya">⏭</button>
+    <button id="next-ch" class="icon-btn" type="button" aria-label="Next chapter" data-icon="next"></button>
   </footer>
 
+  <script src="js/ornaments.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/db.js"></script>
   <script src="js/common.js"></script>

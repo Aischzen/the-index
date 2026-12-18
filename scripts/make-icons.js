@@ -30,24 +30,26 @@ function png(size, pixel) {
     chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const BG = [15, 17, 21];
-const ACCENT = [255, 107, 107];
-const PAGE = [240, 236, 228];
-const inRect = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const BG = [9, 9, 11];
+const SILVER = [201, 201, 208];
+const AMBER = [229, 184, 92];
+const WINE = [121, 23, 41];
 
-// Gambar: buku terbuka warna terang di atas latar gelap, punggung buku merah
+// Gambar: mata INDEX (garis perak, iris amber) di latar hitam, pita merah kecil di atas
 function icon(x, y) {
-  const left = inRect(x, y, 0.2, 0.28, 0.485, 0.72) && y >= 0.28 + (0.485 - x) * 0.12;
-  const right = inRect(x, y, 0.515, 0.28, 0.8, 0.72) && y >= 0.28 + (x - 0.515) * 0.12;
-  if (inRect(x, y, 0.485, 0.3, 0.515, 0.76)) return ACCENT;
-  if (left || right) {
-    // garis-garis teks
-    const inner = (left ? x > 0.26 && x < 0.44 : x > 0.56 && x < 0.74);
-    const line = Math.floor((y - 0.4) / 0.06);
-    if (inner && y > 0.4 && y < 0.66 && (y - 0.4) % 0.06 < 0.02 && line >= 0) return [150, 150, 160];
-    return PAGE;
-  }
-  if (inRect(x, y, 0.18, 0.72, 0.82, 0.76)) return ACCENT;
+  const cx = 0.5, cy = 0.54;
+  const dx = (x - cx) / 0.34;
+  // kelopak: dua busur, lebar 0.68, tinggi 0.36
+  const lid = 0.18 * (1 - dx * dx);
+  const dy = y - cy;
+  const inside = Math.abs(dx) <= 1 && Math.abs(dy) <= lid;
+  const edge = Math.abs(dx) <= 1.02 && Math.abs(Math.abs(dy) - lid) < 0.014;
+  const r = Math.hypot(x - cx, y - cy);
+  if (inside && r < 0.035 && Math.abs(x - cx) < 0.022) return BG;
+  if (inside && r < 0.1) return AMBER;
+  if (edge) return SILVER;
+  // pita kecil
+  if (x > 0.44 && x < 0.56 && y < 0.24 && y < 0.24 - Math.abs(x - 0.5) * 0.6 + 0.0) return WINE;
   return BG;
 }
 

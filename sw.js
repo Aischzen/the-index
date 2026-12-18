@@ -1,11 +1,12 @@
 // Service worker: nyimpen file aplikasi di HP biar bisa dibuka tanpa internet.
 // Naikkan VERSION tiap kali ada file aplikasi yang diubah, biar HP ngambil versi baru.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `manga-reader-${VERSION}`;
 const FILES = [
   './', 'index.html', 'series.html', 'reader.html', 'style.css', 'manifest.webmanifest',
-  'js/zip.js', 'js/db.js', 'js/common.js', 'js/import.js', 'js/library.js', 'js/series.js', 'js/reader.js',
+  'js/ornaments.js', 'js/zip.js', 'js/db.js', 'js/common.js', 'js/import.js', 'js/library.js', 'js/series.js', 'js/reader.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'fonts/cinzel-decorative.woff2', 'fonts/cinzel.woff2', 'fonts/cormorant-garamond.woff2', 'fonts/cormorant-garamond-italic.woff2',
 ];
 
 self.addEventListener('install', (e) => {
